@@ -134,3 +134,86 @@ test_that("precip = exactly 1.0 mm counts as wet, not dry", {
   expect_equal(result_wet$value, 5)
   expect_equal(result_dry$value, 0)
 })
+
+# ETCCDI percentile-based precip indices (R95p / R99p) -----------------------
+
+test_that("ck_r95p sums precip on extreme wet days, returns mm", {
+  set.seed(11)
+  dates <- seq(as.Date("1961-01-01"), as.Date("1962-12-31"), by = "day")
+  precip <- pmax(rgamma(length(dates), shape = 0.4, scale = 8) - 1, 0)
+  result <- ck_r95p(precip, dates, ref_start = 1961L, ref_end = 1962L)
+  expect_s3_class(result, "data.frame")
+  expect_equal(result$index[1], "r95p")
+  expect_equal(result$unit[1], "mm")
+  expect_true(all(result$value >= 0))
+  # R95p must be <= total annual precip on wet days
+  total <- ck_total_precip(precip, dates)
+  expect_true(all(result$value <= total$value + 1e-6))
+})
+
+test_that("ck_r99p sums even smaller fraction than ck_r95p", {
+  set.seed(12)
+  dates <- seq(as.Date("1961-01-01"), as.Date("1962-12-31"), by = "day")
+  precip <- pmax(rgamma(length(dates), shape = 0.4, scale = 8) - 1, 0)
+  r95 <- ck_r95p(precip, dates, ref_start = 1961L, ref_end = 1962L)
+  r99 <- ck_r99p(precip, dates, ref_start = 1961L, ref_end = 1962L)
+  expect_equal(r99$index[1], "r99p")
+  # R99p <= R95p (smaller fraction of days exceed the higher threshold)
+  expect_true(all(r99$value <= r95$value + 1e-6))
+})
+
+test_that("ck_r95p errors on no reference data", {
+  dates <- seq(as.Date("2000-01-01"), as.Date("2000-12-31"), by = "day")
+  precip <- rep(0.1, length(dates))
+  expect_error(
+    ck_r95p(precip, dates, ref_start = 1961L, ref_end = 1990L),
+    "reference period"
+  )
+})
+
+test_that("ck_r95p errors on dry reference period", {
+  dates <- seq(as.Date("1961-01-01"), as.Date("1961-12-31"), by = "day")
+  precip <- rep(0, length(dates))
+  expect_error(
+    ck_r95p(precip, dates, ref_start = 1961L, ref_end = 1961L),
+    "wet days"
+  )
+})
+
+# Bug fixes ------------------------------------------------------------------
+
+test_that("ck_total_precip applies ETCCDI wet-day filter (PRCPTOT)", {
+  dates <- as.Date("2024-01-01") + 0:5
+  # Three trace days (<1mm) and three wet days; ETCCDI excludes the trace days.
+  precip <- c(0.5, 0.3, 0.7, 5, 10, 15)
+  expect_equal(ck_total_precip(precip, dates)$value, 30)
+})
+
+test_that("ck_total_precip wet_day_threshold = 0 recovers raw sum", {
+  dates <- as.Date("2024-01-01") + 0:5
+  precip <- c(0.5, 0.3, 0.7, 5, 10, 15)
+  expect_equal(
+    ck_total_precip(precip, dates, wet_day_threshold = 0)$value,
+    sum(precip)
+  )
+})
+
+test_that("ck_total_precip rejects negative threshold", {
+  dates <- as.Date("2024-01-01") + 0:2
+  expect_error(
+    ck_total_precip(c(1, 2, 3), dates, wet_day_threshold = -1),
+    "non-negative"
+  )
+})
+
+test_that("ck_precip_intensity returns NA for all-NA period", {
+  dates <- as.Date("2024-01-01") + 0:4
+  expect_true(is.na(ck_precip_intensity(rep(NA_real_, 5), dates)$value))
+})
+
+test_that("ck_precip_intensity ignores NAs in mixed period", {
+  dates <- as.Date("2024-01-01") + 0:4
+  precip <- c(NA, 5, NA, 15, NA)
+  result <- ck_precip_intensity(precip, dates)
+  expect_equal(result$value, 10)
+})

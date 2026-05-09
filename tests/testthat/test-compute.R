@@ -97,3 +97,143 @@ test_that("ck_convert_temp same unit returns unchanged", {
 test_that("ck_convert_temp rejects non-numeric", {
   expect_error(ck_convert_temp("a", "C", "F"), "numeric")
 })
+
+# ck_etccdi_27 audit table ----------------------------------------------------
+
+test_that("ck_etccdi_27 returns canonical 27 rows with required columns", {
+  tab <- ck_etccdi_27()
+  expect_s3_class(tab, "data.frame")
+  expect_equal(nrow(tab), 27)
+  expect_true(all(c("code", "name", "variable", "unit",
+                    "definition", "ck_function", "status") %in% names(tab)))
+})
+
+test_that("ck_etccdi_27 codes are unique and canonical", {
+  tab <- ck_etccdi_27()
+  expect_equal(length(unique(tab$code)), 27)
+  canonical <- c("TXx", "TNx", "TXn", "TNn", "FD", "ID", "SU", "TR",
+                 "TX10p", "TN10p", "TX90p", "TN90p", "DTR", "WSDI", "CSDI",
+                 "GSL", "RX1day", "RX5day", "SDII", "R10mm", "R20mm",
+                 "Rnnmm", "CDD", "CWD", "R95p", "R99p", "PRCPTOT")
+  expect_setequal(tab$code, canonical)
+})
+
+test_that("ck_etccdi_27 implemented entries point to real functions", {
+  tab <- ck_etccdi_27()
+  impl <- subset(tab, status == "implemented")
+  for (fn in unique(impl$ck_function)) {
+    expect_true(exists(fn, mode = "function"),
+                info = paste("Function not exported:", fn))
+  }
+})
+
+test_that("ck_etccdi_27 status values are within allowed set", {
+  tab <- ck_etccdi_27()
+  expect_true(all(tab$status %in% c("implemented", "approximation", "missing")))
+})
+
+test_that("ck_etccdi_27 missing entries have NA ck_function", {
+  tab <- ck_etccdi_27()
+  miss <- subset(tab, status == "missing")
+  expect_true(all(is.na(miss$ck_function)))
+})
+
+# Dispatch for new extreme-value indices --------------------------------------
+
+test_that("ck_compute dispatches txx/tnx/txn/tnn", {
+  d <- data.frame(
+    dates = as.Date("2024-01-01") + 0:9,
+    tmax = c(5, 10, 18, 12, 4, 8, 22, 3, 7, 6),
+    tmin = c(-2, 3, -1, 5, -8, 0, 2, -12, 1, -1)
+  )
+  expect_equal(ck_compute(d, "txx")$value, 22)
+  expect_equal(ck_compute(d, "tnx")$value, 5)
+  expect_equal(ck_compute(d, "txn")$value, 3)
+  expect_equal(ck_compute(d, "tnn")$value, -12)
+})
+
+test_that("ck_compute dispatches percentile indices", {
+  set.seed(99)
+  dates <- seq(as.Date("1961-01-01"), as.Date("1962-12-31"), by = "day")
+  d <- data.frame(
+    dates = dates,
+    tmax = 15 + 10 * sin(2 * pi * as.integer(format(dates, "%j")) / 365) +
+           rnorm(length(dates)),
+    tmin = 5 + 8 * sin(2 * pi * as.integer(format(dates, "%j")) / 365) +
+           rnorm(length(dates)),
+    precip = pmax(rgamma(length(dates), shape = 0.4, scale = 8) - 1, 0)
+  )
+  expect_s3_class(
+    ck_compute(d, "tx10p", ref_start = 1961L, ref_end = 1962L),
+    "data.frame"
+  )
+  expect_s3_class(
+    ck_compute(d, "tn90p", ref_start = 1961L, ref_end = 1962L),
+    "data.frame"
+  )
+  expect_s3_class(
+    ck_compute(d, "r95p", ref_start = 1961L, ref_end = 1962L),
+    "data.frame"
+  )
+})
+
+test_that("ck_etccdi_27 reports 27/27 implemented after Phase 2C", {
+  tab <- ck_etccdi_27()
+  expect_equal(sum(tab$status == "implemented"), 27L)
+  expect_equal(sum(tab$status == "missing"), 0L)
+})
+
+# Index catalogue and browse -------------------------------------------------
+
+test_that("ck_catalogue returns enriched data frame with required columns", {
+  cat <- ck_catalogue()
+  expect_s3_class(cat, "data.frame")
+  expect_true(all(c("ck_function", "code", "name", "category", "sector",
+                    "unit", "standard", "citation_key") %in% names(cat)))
+  expect_gte(nrow(cat), 40L)
+})
+
+test_that("ck_catalogue ck_function entries are real exports", {
+  cat <- ck_catalogue()
+  for (fn in cat$ck_function) {
+    expect_true(exists(fn, mode = "function"),
+                info = paste("Not exported:", fn))
+  }
+})
+
+test_that("ck_catalogue ETCCDI rows match ck_etccdi_27 implemented entries", {
+  cat <- ck_catalogue()
+  etccdi_rows <- subset(cat, standard == "ETCCDI")
+  audit <- subset(ck_etccdi_27(), status == "implemented")
+  # Every implemented ETCCDI ck_function should appear in the catalogue.
+  expect_true(all(audit$ck_function %in% etccdi_rows$ck_function))
+})
+
+test_that("ck_browse filters by standard", {
+  cat <- ck_catalogue()
+  etccdi <- ck_browse(standard = "ETCCDI")
+  expect_true(all(etccdi$standard == "ETCCDI"))
+  expect_equal(nrow(etccdi), sum(cat$standard == "ETCCDI"))
+})
+
+test_that("ck_browse filters by sector and ignores NA-sector rows", {
+  agri <- ck_browse(sector = "agriculture")
+  expect_true(all(!is.na(agri$sector) & agri$sector == "agriculture"))
+})
+
+test_that("ck_browse search is case-insensitive across function/name/code", {
+  hits <- ck_browse(search = "frost")
+  expect_true(any(hits$ck_function == "ck_frost_days"))
+  hits_code <- ck_browse(search = "TXx")
+  expect_true(any(hits_code$ck_function == "ck_txx"))
+})
+
+test_that("ck_browse rejects non-string args", {
+  expect_error(ck_browse(sector = 1), "character")
+  expect_error(ck_browse(standard = TRUE), "character")
+  expect_error(ck_browse(search = c("a", "b")), "character")
+})
+
+test_that("ck_browse with no args returns the full catalogue", {
+  expect_equal(nrow(ck_browse()), nrow(ck_catalogue()))
+})

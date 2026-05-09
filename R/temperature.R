@@ -98,6 +98,272 @@ ck_tropical_nights <- function(tmin, dates, period = "annual") {
   build_result(result$periods, result$values, "tropical_nights", "days", period)
 }
 
+#' Annual or Monthly Maximum of Daily Maximum Temperature (TXx)
+#'
+#' ETCCDI canonical index TXx. The maximum value of daily maximum
+#' temperature (Tmax) within each reporting period.
+#'
+#' @param tmax Numeric vector of daily maximum temperatures (degrees C).
+#' @param dates Date vector of the same length as `tmax`.
+#' @param period Character. Aggregation period: `"annual"` (default) or
+#'   `"monthly"`.
+#'
+#' @return A data frame with columns `period`, `value`, `index`, and `unit`.
+#'
+#' @export
+#' @examples
+#' dates <- as.Date("2024-01-01") + 0:9
+#' tmax <- c(5, 10, 18, 12, 4, 8, 22, 3, 7, 6)
+#' ck_txx(tmax, dates)
+ck_txx <- function(tmax, dates, period = "annual") {
+  validate_numeric(tmax, "tmax")
+  validate_dates(dates, length(tmax))
+  period <- validate_period(period)
+
+  result <- aggregate_by_period(tmax, dates, period, max)
+  build_result(result$periods, result$values, "txx", "\u00b0C", period)
+}
+
+#' Annual or Monthly Maximum of Daily Minimum Temperature (TNx)
+#'
+#' ETCCDI canonical index TNx. The maximum value of daily minimum
+#' temperature (Tmin) within each reporting period (warmest night).
+#'
+#' @param tmin Numeric vector of daily minimum temperatures (degrees C).
+#' @param dates Date vector of the same length as `tmin`.
+#' @param period Character. Aggregation period: `"annual"` (default) or
+#'   `"monthly"`.
+#'
+#' @return A data frame with columns `period`, `value`, `index`, and `unit`.
+#'
+#' @export
+#' @examples
+#' dates <- as.Date("2024-07-01") + 0:9
+#' tmin <- c(15, 18, 22, 19, 14, 21, 23, 17, 20, 19)
+#' ck_tnx(tmin, dates)
+ck_tnx <- function(tmin, dates, period = "annual") {
+  validate_numeric(tmin, "tmin")
+  validate_dates(dates, length(tmin))
+  period <- validate_period(period)
+
+  result <- aggregate_by_period(tmin, dates, period, max)
+  build_result(result$periods, result$values, "tnx", "\u00b0C", period)
+}
+
+#' Annual or Monthly Minimum of Daily Maximum Temperature (TXn)
+#'
+#' ETCCDI canonical index TXn. The minimum value of daily maximum
+#' temperature (Tmax) within each reporting period (coldest day).
+#'
+#' @param tmax Numeric vector of daily maximum temperatures (degrees C).
+#' @param dates Date vector of the same length as `tmax`.
+#' @param period Character. Aggregation period: `"annual"` (default) or
+#'   `"monthly"`.
+#'
+#' @return A data frame with columns `period`, `value`, `index`, and `unit`.
+#'
+#' @export
+#' @examples
+#' dates <- as.Date("2024-01-01") + 0:9
+#' tmax <- c(5, 10, -3, 12, 4, 8, 22, -8, 7, 6)
+#' ck_txn(tmax, dates)
+ck_txn <- function(tmax, dates, period = "annual") {
+  validate_numeric(tmax, "tmax")
+  validate_dates(dates, length(tmax))
+  period <- validate_period(period)
+
+  result <- aggregate_by_period(tmax, dates, period, min)
+  build_result(result$periods, result$values, "txn", "\u00b0C", period)
+}
+
+#' Annual or Monthly Minimum of Daily Minimum Temperature (TNn)
+#'
+#' ETCCDI canonical index TNn. The minimum value of daily minimum
+#' temperature (Tmin) within each reporting period (coldest night).
+#'
+#' @param tmin Numeric vector of daily minimum temperatures (degrees C).
+#' @param dates Date vector of the same length as `tmin`.
+#' @param period Character. Aggregation period: `"annual"` (default) or
+#'   `"monthly"`.
+#'
+#' @return A data frame with columns `period`, `value`, `index`, and `unit`.
+#'
+#' @export
+#' @examples
+#' dates <- as.Date("2024-01-01") + 0:9
+#' tmin <- c(-2, 3, -1, 5, -8, 0, 2, -12, 1, -1)
+#' ck_tnn(tmin, dates)
+ck_tnn <- function(tmin, dates, period = "annual") {
+  validate_numeric(tmin, "tmin")
+  validate_dates(dates, length(tmin))
+  period <- validate_period(period)
+
+  result <- aggregate_by_period(tmin, dates, period, min)
+  build_result(result$periods, result$values, "tnn", "\u00b0C", period)
+}
+
+#' Percentage of Cool Days (TX10p)
+#'
+#' ETCCDI canonical index TX10p. Percentage of days where daily Tmax
+#' falls below the 10th percentile of the calendar-day distribution
+#' from a reference period (default 1961 to 1990). The threshold is
+#' computed using a 5-day window centred on each calendar day, pooled
+#' across the reference period.
+#'
+#' Set `bootstrap = TRUE` to apply the Zhang et al. (2005) in-base
+#' leave-one-out bootstrap, which removes the self-inclusion bias for
+#' years inside the reference period. The bootstrap is computationally
+#' expensive (roughly N^2 percentile fits for an N-year reference)
+#' but is the canonical climdex.pcic / climpact behaviour and is
+#' required for climate-change attribution work that spans the base.
+#'
+#' @param tmax Numeric vector of daily maximum temperatures (degrees C).
+#' @param dates Date vector of the same length as `tmax`. Must contain
+#'   data covering the reference period.
+#' @param ref_start,ref_end Integer. Reference period boundary years
+#'   (inclusive). Defaults to 1961 and 1990.
+#' @param period Character. Aggregation period: `"annual"` (default) or
+#'   `"monthly"`.
+#' @param bootstrap Logical. If `TRUE`, apply the Zhang (2005) in-base
+#'   bootstrap correction. Default `FALSE` for backward compatibility
+#'   and speed.
+#'
+#' @return A data frame with columns `period`, `value`, `index`, and `unit`.
+#'
+#' @references Zhang, X., Hegerl, G. C., Zwiers, F. W., & Kenyon, J.
+#'   (2005). Avoiding inhomogeneity in percentile-based indices of
+#'   temperature extremes. *Journal of Climate*, 18(11), 1641-1651.
+#'   \doi{10.1175/JCLI3366.1}.
+#'
+#' @export
+#' @examples
+#' set.seed(1)
+#' dates <- seq(as.Date("1961-01-01"), as.Date("1991-12-31"), by = "day")
+#' tmax <- 15 + 10 * sin(2 * pi * as.integer(format(dates, "%j")) / 365) +
+#'         rnorm(length(dates))
+#' tail(ck_tx10p(tmax, dates))
+ck_tx10p <- function(tmax, dates, ref_start = 1961L, ref_end = 1990L,
+                     period = "annual", bootstrap = FALSE) {
+  validate_numeric(tmax, "tmax")
+  validate_dates(dates, length(tmax))
+  period <- validate_period(period)
+  if (!is.logical(bootstrap) || length(bootstrap) != 1L) {
+    cli::cli_abort("{.arg bootstrap} must be a single logical value.")
+  }
+
+  soft_ex <- .pct_exceedance_per_day(tmax, dates, percentile = 0.10,
+                                     op = "<", ref_start, ref_end,
+                                     bootstrap = bootstrap)
+  agg <- .aggregate_pct_exceedance(soft_ex, dates, period)
+  build_result(agg$periods, agg$values, "tx10p", "%", period)
+}
+
+#' Percentage of Cool Nights (TN10p)
+#'
+#' ETCCDI canonical index TN10p. Percentage of days where daily Tmin
+#' falls below the 10th percentile of the calendar-day distribution
+#' from a reference period (default 1961 to 1990). Computation follows
+#' the same convention as [ck_tx10p()] and supports the same
+#' `bootstrap` argument.
+#'
+#' @inheritParams ck_tx10p
+#' @param tmin Numeric vector of daily minimum temperatures (degrees C).
+#'
+#' @return A data frame with columns `period`, `value`, `index`, and `unit`.
+#'
+#' @export
+#' @examples
+#' set.seed(1)
+#' dates <- seq(as.Date("1961-01-01"), as.Date("1991-12-31"), by = "day")
+#' tmin <- 5 + 8 * sin(2 * pi * as.integer(format(dates, "%j")) / 365) +
+#'         rnorm(length(dates))
+#' tail(ck_tn10p(tmin, dates))
+ck_tn10p <- function(tmin, dates, ref_start = 1961L, ref_end = 1990L,
+                     period = "annual", bootstrap = FALSE) {
+  validate_numeric(tmin, "tmin")
+  validate_dates(dates, length(tmin))
+  period <- validate_period(period)
+  if (!is.logical(bootstrap) || length(bootstrap) != 1L) {
+    cli::cli_abort("{.arg bootstrap} must be a single logical value.")
+  }
+
+  soft_ex <- .pct_exceedance_per_day(tmin, dates, percentile = 0.10,
+                                     op = "<", ref_start, ref_end,
+                                     bootstrap = bootstrap)
+  agg <- .aggregate_pct_exceedance(soft_ex, dates, period)
+  build_result(agg$periods, agg$values, "tn10p", "%", period)
+}
+
+#' Percentage of Warm Days (TX90p)
+#'
+#' ETCCDI canonical index TX90p. Percentage of days where daily Tmax
+#' exceeds the 90th percentile of the calendar-day distribution from a
+#' reference period (default 1961 to 1990). Computation follows the
+#' same convention as [ck_tx10p()] and supports the same `bootstrap`
+#' argument.
+#'
+#' @inheritParams ck_tx10p
+#'
+#' @return A data frame with columns `period`, `value`, `index`, and `unit`.
+#'
+#' @export
+#' @examples
+#' set.seed(1)
+#' dates <- seq(as.Date("1961-01-01"), as.Date("1991-12-31"), by = "day")
+#' tmax <- 15 + 10 * sin(2 * pi * as.integer(format(dates, "%j")) / 365) +
+#'         rnorm(length(dates))
+#' tail(ck_tx90p(tmax, dates))
+ck_tx90p <- function(tmax, dates, ref_start = 1961L, ref_end = 1990L,
+                     period = "annual", bootstrap = FALSE) {
+  validate_numeric(tmax, "tmax")
+  validate_dates(dates, length(tmax))
+  period <- validate_period(period)
+  if (!is.logical(bootstrap) || length(bootstrap) != 1L) {
+    cli::cli_abort("{.arg bootstrap} must be a single logical value.")
+  }
+
+  soft_ex <- .pct_exceedance_per_day(tmax, dates, percentile = 0.90,
+                                     op = ">", ref_start, ref_end,
+                                     bootstrap = bootstrap)
+  agg <- .aggregate_pct_exceedance(soft_ex, dates, period)
+  build_result(agg$periods, agg$values, "tx90p", "%", period)
+}
+
+#' Percentage of Warm Nights (TN90p)
+#'
+#' ETCCDI canonical index TN90p. Percentage of days where daily Tmin
+#' exceeds the 90th percentile of the calendar-day distribution from a
+#' reference period (default 1961 to 1990). Computation follows the
+#' same convention as [ck_tx10p()] and supports the same `bootstrap`
+#' argument.
+#'
+#' @inheritParams ck_tn10p
+#'
+#' @return A data frame with columns `period`, `value`, `index`, and `unit`.
+#'
+#' @export
+#' @examples
+#' set.seed(1)
+#' dates <- seq(as.Date("1961-01-01"), as.Date("1991-12-31"), by = "day")
+#' tmin <- 5 + 8 * sin(2 * pi * as.integer(format(dates, "%j")) / 365) +
+#'         rnorm(length(dates))
+#' tail(ck_tn90p(tmin, dates))
+ck_tn90p <- function(tmin, dates, ref_start = 1961L, ref_end = 1990L,
+                     period = "annual", bootstrap = FALSE) {
+  validate_numeric(tmin, "tmin")
+  validate_dates(dates, length(tmin))
+  period <- validate_period(period)
+  if (!is.logical(bootstrap) || length(bootstrap) != 1L) {
+    cli::cli_abort("{.arg bootstrap} must be a single logical value.")
+  }
+
+  soft_ex <- .pct_exceedance_per_day(tmin, dates, percentile = 0.90,
+                                     op = ">", ref_start, ref_end,
+                                     bootstrap = bootstrap)
+  agg <- .aggregate_pct_exceedance(soft_ex, dates, period)
+  build_result(agg$periods, agg$values, "tn90p", "%", period)
+}
+
 #' Growing Season Length
 #'
 #' Compute the growing season length following the ETCCDI definition: the
@@ -282,13 +548,91 @@ ck_diurnal_range <- function(tmin, tmax, dates, period = "annual") {
   build_result(result$periods, result$values, "diurnal_range", "\u00b0C", period)
 }
 
-#' Warm Spell Days
+#' Warm Spell Duration Index (WSDI)
 #'
-#' Count the number of days in warm spells, where a warm spell is defined as
-#' at least 6 consecutive days with Tmax above the `threshold` quantile of
-#' the full series. This computes warm spell days using a quantile threshold
-#' from the input series. It does not implement the ETCCDI WSDI, which
-#' requires calendar-day percentiles from a 1961-1990 reference period.
+#' ETCCDI canonical index WSDI. Annual count of days in spans of at least
+#' six consecutive days where daily Tmax exceeds the 90th percentile of the
+#' calendar-day distribution from a reference period (default 1961 to 1990).
+#' The threshold is computed using a 5-day window centred on each calendar
+#' day, pooled across the reference period.
+#'
+#' Days inside qualifying spells are counted into the year they fall in;
+#' a spell that crosses a year boundary contributes to both years
+#' proportionally. Annual aggregation only.
+#'
+#' @inheritParams ck_tx10p
+#' @param min_spell Integer. Minimum spell length in days (default 6,
+#'   the ETCCDI standard).
+#'
+#' @return A data frame with columns `period`, `value`, `index`, and `unit`.
+#'
+#' @export
+#' @examples
+#' set.seed(1)
+#' dates <- seq(as.Date("1961-01-01"), as.Date("1991-12-31"), by = "day")
+#' tmax <- 15 + 10 * sin(2 * pi * as.integer(format(dates, "%j")) / 365) +
+#'         rnorm(length(dates))
+#' tail(ck_wsdi(tmax, dates))
+ck_wsdi <- function(tmax, dates, ref_start = 1961L, ref_end = 1990L,
+                    min_spell = 6L) {
+  validate_numeric(tmax, "tmax")
+  validate_dates(dates, length(tmax))
+
+  thresholds <- .calendar_day_percentile(tmax, dates, 0.90,
+                                         ref_start, ref_end, window = 5L)
+  doy <- as.integer(format(dates, "%j"))
+  above <- !is.na(tmax) & tmax > thresholds[doy]
+  in_spell <- .find_spells(above, as.integer(min_spell))
+
+  result <- count_by_period(in_spell, dates, "annual")
+  build_result(result$periods, result$values, "wsdi", "days", "annual")
+}
+
+#' Cold Spell Duration Index (CSDI)
+#'
+#' ETCCDI canonical index CSDI. Annual count of days in spans of at least
+#' six consecutive days where daily Tmin falls below the 10th percentile of
+#' the calendar-day distribution from a reference period (default 1961 to
+#' 1990). Cold-side counterpart to [ck_wsdi()].
+#'
+#' @inheritParams ck_tn10p
+#' @param min_spell Integer. Minimum spell length in days (default 6,
+#'   the ETCCDI standard).
+#'
+#' @return A data frame with columns `period`, `value`, `index`, and `unit`.
+#'
+#' @export
+#' @examples
+#' set.seed(1)
+#' dates <- seq(as.Date("1961-01-01"), as.Date("1991-12-31"), by = "day")
+#' tmin <- 5 + 8 * sin(2 * pi * as.integer(format(dates, "%j")) / 365) +
+#'         rnorm(length(dates))
+#' tail(ck_csdi(tmin, dates))
+ck_csdi <- function(tmin, dates, ref_start = 1961L, ref_end = 1990L,
+                    min_spell = 6L) {
+  validate_numeric(tmin, "tmin")
+  validate_dates(dates, length(tmin))
+
+  thresholds <- .calendar_day_percentile(tmin, dates, 0.10,
+                                         ref_start, ref_end, window = 5L)
+  doy <- as.integer(format(dates, "%j"))
+  below <- !is.na(tmin) & tmin < thresholds[doy]
+  in_spell <- .find_spells(below, as.integer(min_spell))
+
+  result <- count_by_period(in_spell, dates, "annual")
+  build_result(result$periods, result$values, "csdi", "days", "annual")
+}
+
+#' Warm Spell Days (Series-Quantile Approximation)
+#'
+#' Count the number of days in warm spells, where a warm spell is defined
+#' as at least six consecutive days with Tmax above the `threshold`
+#' quantile of the full input series. This is a quick approximation
+#' driven by a single series-wide quantile, and does not require a
+#' reference period.
+#'
+#' For the canonical ETCCDI WSDI definition (1961-1990 calendar-day base,
+#' six-day spell rule), use [ck_wsdi()].
 #'
 #' @param tmax Numeric vector of daily maximum temperatures (degrees C).
 #' @param dates Date vector of the same length as `tmax`.

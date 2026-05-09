@@ -152,3 +152,82 @@ test_that("SPEI warns on fitting failure rather than silently falling back", {
   )
   expect_s3_class(result, "data.frame")
 })
+
+# Distribution choice (Phase C) ----------------------------------------------
+
+test_that("ck_spi pearsonIII produces standardised output", {
+  dates <- seq(as.Date("1961-01-01"), as.Date("1990-12-31"), by = "day")
+  set.seed(101)
+  precip <- rgamma(length(dates), shape = 0.5, rate = 0.1)
+  g <- ck_spi(precip, dates, scale = 3, distribution = "gamma")
+  p3 <- ck_spi(precip, dates, scale = 3, distribution = "pearsonIII")
+  expect_s3_class(p3, "data.frame")
+  # Standardised: mean near 0, sd near 1
+  expect_lt(abs(mean(p3$value, na.rm = TRUE)), 0.3)
+  expect_lt(abs(sd(p3$value, na.rm = TRUE) - 1), 0.3)
+  # gamma and pearsonIII should agree to within reasonable tolerance
+  expect_gt(cor(g$value, p3$value, use = "complete.obs"), 0.9)
+})
+
+test_that("ck_spei gev produces standardised output", {
+  dates <- seq(as.Date("1961-01-01"), as.Date("1990-12-31"), by = "day")
+  set.seed(102)
+  precip <- rgamma(length(dates), shape = 0.5, rate = 0.1)
+  pet <- rep(3, length(dates))
+  gev <- ck_spei(precip, pet, dates, scale = 3, distribution = "gev")
+  expect_s3_class(gev, "data.frame")
+  expect_lt(abs(mean(gev$value, na.rm = TRUE)), 0.3)
+  expect_lt(abs(sd(gev$value, na.rm = TRUE) - 1), 0.3)
+})
+
+test_that("invalid distribution argument is rejected", {
+  dates <- seq(as.Date("2020-01-01"), as.Date("2023-12-31"), by = "day")
+  precip <- rep(1, length(dates))
+  pet <- rep(0.5, length(dates))
+  expect_error(ck_spi(precip, dates, distribution = "bogus"), "should be one of")
+  expect_error(ck_spei(precip, pet, dates, distribution = "bogus"), "should be one of")
+})
+
+# FAO-56 Penman-Monteith PET (Phase E) ---------------------------------------
+
+test_that("ck_pet_pm returns sensible mid-summer mid-latitude values", {
+  dates <- as.Date("2024-07-01") + 0:9
+  tmin <- c(15, 16, 14, 17, 15, 13, 16, 14, 15, 16)
+  tmax <- c(30, 32, 28, 33, 31, 27, 34, 29, 30, 32)
+  result <- ck_pet_pm(tmin, tmax, lat = 45, dates = dates)
+  expect_s3_class(result, "data.frame")
+  expect_equal(result$index[1], "pet_pm")
+  expect_equal(result$unit[1], "mm")
+  # Range check: typical July ETo at 45N is 3-7 mm/day.
+  expect_true(all(result$value >= 2 & result$value <= 8))
+})
+
+test_that("ck_pet_pm respects elevation (higher = lower P -> nudges PET)", {
+  dates <- as.Date("2024-07-01") + 0:9
+  tmin <- rep(15, 10)
+  tmax <- rep(30, 10)
+  sea  <- ck_pet_pm(tmin, tmax, lat = 45, dates = dates, elev = 0)
+  high <- ck_pet_pm(tmin, tmax, lat = 45, dates = dates, elev = 2000)
+  expect_false(identical(sea$value, high$value))
+})
+
+test_that("ck_pet_pm honours supplied solar radiation rs", {
+  dates <- as.Date("2024-07-01") + 0:4
+  tmin <- rep(15, 5)
+  tmax <- rep(30, 5)
+  est <- ck_pet_pm(tmin, tmax, lat = 45, dates = dates)
+  fix <- ck_pet_pm(tmin, tmax, lat = 45, dates = dates,
+                   rs = rep(20, 5))
+  expect_false(identical(est$value, fix$value))
+})
+
+test_that("ck_pet_pm rejects invalid arguments", {
+  dates <- as.Date("2024-07-01") + 0:4
+  tmin <- rep(15, 5)
+  tmax <- rep(30, 5)
+  expect_error(ck_pet_pm(tmin, tmax, lat = "x", dates = dates), "numeric")
+  expect_error(ck_pet_pm(tmin, c(30, 30), lat = 45, dates = dates),
+               "same length")
+  expect_error(ck_pet_pm(tmin, tmax, lat = 45, dates = dates, albedo = 1.5),
+               "\\[0, 1\\]")
+})

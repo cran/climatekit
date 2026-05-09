@@ -1,0 +1,638 @@
+<!DOCTYPE html>
+
+<html>
+
+<head>
+
+<meta charset="utf-8" />
+<meta name="generator" content="pandoc" />
+<meta http-equiv="X-UA-Compatible" content="IE=EDGE" />
+
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+
+
+
+<title>Migrating from climdex.pcic</title>
+
+<script>// Pandoc 2.9 adds attributes on both header and div. We remove the former (to
+// be compatible with the behavior of Pandoc < 2.8).
+document.addEventListener('DOMContentLoaded', function(e) {
+  var hs = document.querySelectorAll("div.section[class*='level'] > :first-child");
+  var i, h, a;
+  for (i = 0; i < hs.length; i++) {
+    h = hs[i];
+    if (!/^h[1-6]$/i.test(h.tagName)) continue;  // it should be a header h1-h6
+    a = h.attributes;
+    while (a.length > 0) h.removeAttribute(a[0].name);
+  }
+});
+</script>
+
+<style type="text/css">
+code{white-space: pre-wrap;}
+span.smallcaps{font-variant: small-caps;}
+span.underline{text-decoration: underline;}
+div.column{display: inline-block; vertical-align: top; width: 50%;}
+div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+ul.task-list{list-style: none;}
+</style>
+
+
+
+<style type="text/css">
+code {
+white-space: pre;
+}
+.sourceCode {
+overflow: visible;
+}
+</style>
+<style type="text/css" data-origin="pandoc">
+html { -webkit-text-size-adjust: 100%; }
+pre > code.sourceCode { white-space: pre; position: relative; }
+pre > code.sourceCode > span { display: inline-block; line-height: 1.25; }
+pre > code.sourceCode > span:empty { height: 1.2em; }
+.sourceCode { overflow: visible; }
+code.sourceCode > span { color: inherit; text-decoration: inherit; }
+div.sourceCode { margin: 1em 0; }
+pre.sourceCode { margin: 0; }
+@media screen {
+div.sourceCode { overflow: auto; }
+}
+@media print {
+pre > code.sourceCode { white-space: pre-wrap; }
+pre > code.sourceCode > span { text-indent: -5em; padding-left: 5em; }
+}
+pre.numberSource code
+{ counter-reset: source-line 0; }
+pre.numberSource code > span
+{ position: relative; left: -4em; counter-increment: source-line; }
+pre.numberSource code > span > a:first-child::before
+{ content: counter(source-line);
+position: relative; left: -1em; text-align: right; vertical-align: baseline;
+border: none; display: inline-block;
+-webkit-touch-callout: none; -webkit-user-select: none;
+-khtml-user-select: none; -moz-user-select: none;
+-ms-user-select: none; user-select: none;
+padding: 0 4px; width: 4em;
+color: #aaaaaa;
+}
+pre.numberSource { margin-left: 3em; border-left: 1px solid #aaaaaa; padding-left: 4px; }
+div.sourceCode
+{ }
+@media screen {
+pre > code.sourceCode > span > a:first-child::before { text-decoration: underline; }
+}
+code span.al { color: #ff0000; font-weight: bold; } 
+code span.an { color: #60a0b0; font-weight: bold; font-style: italic; } 
+code span.at { color: #7d9029; } 
+code span.bn { color: #40a070; } 
+code span.bu { color: #008000; } 
+code span.cf { color: #007020; font-weight: bold; } 
+code span.ch { color: #4070a0; } 
+code span.cn { color: #880000; } 
+code span.co { color: #60a0b0; font-style: italic; } 
+code span.cv { color: #60a0b0; font-weight: bold; font-style: italic; } 
+code span.do { color: #ba2121; font-style: italic; } 
+code span.dt { color: #902000; } 
+code span.dv { color: #40a070; } 
+code span.er { color: #ff0000; font-weight: bold; } 
+code span.ex { } 
+code span.fl { color: #40a070; } 
+code span.fu { color: #06287e; } 
+code span.im { color: #008000; font-weight: bold; } 
+code span.in { color: #60a0b0; font-weight: bold; font-style: italic; } 
+code span.kw { color: #007020; font-weight: bold; } 
+code span.op { color: #666666; } 
+code span.ot { color: #007020; } 
+code span.pp { color: #bc7a00; } 
+code span.sc { color: #4070a0; } 
+code span.ss { color: #bb6688; } 
+code span.st { color: #4070a0; } 
+code span.va { color: #19177c; } 
+code span.vs { color: #4070a0; } 
+code span.wa { color: #60a0b0; font-weight: bold; font-style: italic; } 
+</style>
+<script>
+// apply pandoc div.sourceCode style to pre.sourceCode instead
+(function() {
+  var sheets = document.styleSheets;
+  for (var i = 0; i < sheets.length; i++) {
+    if (sheets[i].ownerNode.dataset["origin"] !== "pandoc") continue;
+    try { var rules = sheets[i].cssRules; } catch (e) { continue; }
+    var j = 0;
+    while (j < rules.length) {
+      var rule = rules[j];
+      // check if there is a div.sourceCode rule
+      if (rule.type !== rule.STYLE_RULE || rule.selectorText !== "div.sourceCode") {
+        j++;
+        continue;
+      }
+      var style = rule.style.cssText;
+      // check if color or background-color is set
+      if (rule.style.color === '' && rule.style.backgroundColor === '') {
+        j++;
+        continue;
+      }
+      // replace div.sourceCode by a pre.sourceCode rule
+      sheets[i].deleteRule(j);
+      sheets[i].insertRule('pre.sourceCode{' + style + '}', j);
+    }
+  }
+})();
+</script>
+
+
+
+
+<style type="text/css">body {
+background-color: #fff;
+margin: 1em auto;
+max-width: 700px;
+overflow: visible;
+padding-left: 2em;
+padding-right: 2em;
+font-family: "Open Sans", "Helvetica Neue", Helvetica, Arial, sans-serif;
+font-size: 14px;
+line-height: 1.35;
+}
+#TOC {
+clear: both;
+margin: 0 0 10px 10px;
+padding: 4px;
+width: 400px;
+border: 1px solid #CCCCCC;
+border-radius: 5px;
+background-color: #f6f6f6;
+font-size: 13px;
+line-height: 1.3;
+}
+#TOC .toctitle {
+font-weight: bold;
+font-size: 15px;
+margin-left: 5px;
+}
+#TOC ul {
+padding-left: 40px;
+margin-left: -1.5em;
+margin-top: 5px;
+margin-bottom: 5px;
+}
+#TOC ul ul {
+margin-left: -2em;
+}
+#TOC li {
+line-height: 16px;
+}
+table {
+margin: 1em auto;
+border-width: 1px;
+border-color: #DDDDDD;
+border-style: outset;
+border-collapse: collapse;
+}
+table th {
+border-width: 2px;
+padding: 5px;
+border-style: inset;
+}
+table td {
+border-width: 1px;
+border-style: inset;
+line-height: 18px;
+padding: 5px 5px;
+}
+table, table th, table td {
+border-left-style: none;
+border-right-style: none;
+}
+table thead, table tr.even {
+background-color: #f7f7f7;
+}
+p {
+margin: 0.5em 0;
+}
+blockquote {
+background-color: #f6f6f6;
+padding: 0.25em 0.75em;
+}
+hr {
+border-style: solid;
+border: none;
+border-top: 1px solid #777;
+margin: 28px 0;
+}
+dl {
+margin-left: 0;
+}
+dl dd {
+margin-bottom: 13px;
+margin-left: 13px;
+}
+dl dt {
+font-weight: bold;
+}
+ul {
+margin-top: 0;
+}
+ul li {
+list-style: circle outside;
+}
+ul ul {
+margin-bottom: 0;
+}
+pre, code {
+background-color: #f7f7f7;
+border-radius: 3px;
+color: #333;
+white-space: pre-wrap; 
+}
+pre {
+border-radius: 3px;
+margin: 5px 0px 10px 0px;
+padding: 10px;
+}
+pre:not([class]) {
+background-color: #f7f7f7;
+}
+code {
+font-family: Consolas, Monaco, 'Courier New', monospace;
+font-size: 85%;
+}
+p > code, li > code {
+padding: 2px 0px;
+}
+div.figure {
+text-align: center;
+}
+img {
+background-color: #FFFFFF;
+padding: 2px;
+border: 1px solid #DDDDDD;
+border-radius: 3px;
+border: 1px solid #CCCCCC;
+margin: 0 5px;
+}
+h1 {
+margin-top: 0;
+font-size: 35px;
+line-height: 40px;
+}
+h2 {
+border-bottom: 4px solid #f7f7f7;
+padding-top: 10px;
+padding-bottom: 2px;
+font-size: 145%;
+}
+h3 {
+border-bottom: 2px solid #f7f7f7;
+padding-top: 10px;
+font-size: 120%;
+}
+h4 {
+border-bottom: 1px solid #f7f7f7;
+margin-left: 8px;
+font-size: 105%;
+}
+h5, h6 {
+border-bottom: 1px solid #ccc;
+font-size: 105%;
+}
+a {
+color: #0033dd;
+text-decoration: none;
+}
+a:hover {
+color: #6666ff; }
+a:visited {
+color: #800080; }
+a:visited:hover {
+color: #BB00BB; }
+a[href^="http:"] {
+text-decoration: underline; }
+a[href^="https:"] {
+text-decoration: underline; }
+
+code > span.kw { color: #555; font-weight: bold; } 
+code > span.dt { color: #902000; } 
+code > span.dv { color: #40a070; } 
+code > span.bn { color: #d14; } 
+code > span.fl { color: #d14; } 
+code > span.ch { color: #d14; } 
+code > span.st { color: #d14; } 
+code > span.co { color: #888888; font-style: italic; } 
+code > span.ot { color: #007020; } 
+code > span.al { color: #ff0000; font-weight: bold; } 
+code > span.fu { color: #900; font-weight: bold; } 
+code > span.er { color: #a61717; background-color: #e3d2d2; } 
+</style>
+
+
+
+
+</head>
+
+<body>
+
+
+
+
+<h1 class="title toc-ignore">Migrating from climdex.pcic</h1>
+
+
+
+<p><code>climdex.pcic</code> (Pacific Climate Impacts Consortium) was
+for many years the standard R implementation of the ETCCDI canonical 27
+indices. It was archived from CRAN in 2023. <code>climatekit</code>
+covers the same ETCCDI 27 plus the ET-SCI heatwave family, on a tidy
+data-frame interface with no compiled code. This vignette walks through
+what changes when you migrate.</p>
+<div id="function-name-crosswalk" class="section level2">
+<h2>Function-name crosswalk</h2>
+<p>Every ETCCDI 27 index in <code>climdex.pcic</code> maps to a
+<code>climatekit</code> function. The function names mirror the
+canonical ETCCDI codes where possible.</p>
+<table>
+<colgroup>
+<col width="16%" />
+<col width="49%" />
+<col width="34%" />
+</colgroup>
+<thead>
+<tr class="header">
+<th align="left">ETCCDI code</th>
+<th align="left">climdex.pcic</th>
+<th align="left">climatekit</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td align="left">FD</td>
+<td align="left"><code>climdex.fd()</code></td>
+<td align="left"><code>ck_frost_days()</code></td>
+</tr>
+<tr class="even">
+<td align="left">ID</td>
+<td align="left"><code>climdex.id()</code></td>
+<td align="left"><code>ck_ice_days()</code></td>
+</tr>
+<tr class="odd">
+<td align="left">SU</td>
+<td align="left"><code>climdex.su()</code></td>
+<td align="left"><code>ck_summer_days()</code></td>
+</tr>
+<tr class="even">
+<td align="left">TR</td>
+<td align="left"><code>climdex.tr()</code></td>
+<td align="left"><code>ck_tropical_nights()</code></td>
+</tr>
+<tr class="odd">
+<td align="left">TXx</td>
+<td align="left"><code>climdex.txx()</code></td>
+<td align="left"><code>ck_txx()</code></td>
+</tr>
+<tr class="even">
+<td align="left">TNx</td>
+<td align="left"><code>climdex.tnx()</code></td>
+<td align="left"><code>ck_tnx()</code></td>
+</tr>
+<tr class="odd">
+<td align="left">TXn</td>
+<td align="left"><code>climdex.txn()</code></td>
+<td align="left"><code>ck_txn()</code></td>
+</tr>
+<tr class="even">
+<td align="left">TNn</td>
+<td align="left"><code>climdex.tnn()</code></td>
+<td align="left"><code>ck_tnn()</code></td>
+</tr>
+<tr class="odd">
+<td align="left">TX10p</td>
+<td align="left"><code>climdex.tx10p()</code></td>
+<td align="left"><code>ck_tx10p()</code></td>
+</tr>
+<tr class="even">
+<td align="left">TN10p</td>
+<td align="left"><code>climdex.tn10p()</code></td>
+<td align="left"><code>ck_tn10p()</code></td>
+</tr>
+<tr class="odd">
+<td align="left">TX90p</td>
+<td align="left"><code>climdex.tx90p()</code></td>
+<td align="left"><code>ck_tx90p()</code></td>
+</tr>
+<tr class="even">
+<td align="left">TN90p</td>
+<td align="left"><code>climdex.tn90p()</code></td>
+<td align="left"><code>ck_tn90p()</code></td>
+</tr>
+<tr class="odd">
+<td align="left">WSDI</td>
+<td align="left"><code>climdex.wsdi()</code></td>
+<td align="left"><code>ck_wsdi()</code></td>
+</tr>
+<tr class="even">
+<td align="left">CSDI</td>
+<td align="left"><code>climdex.csdi()</code></td>
+<td align="left"><code>ck_csdi()</code></td>
+</tr>
+<tr class="odd">
+<td align="left">DTR</td>
+<td align="left"><code>climdex.dtr()</code></td>
+<td align="left"><code>ck_diurnal_range()</code></td>
+</tr>
+<tr class="even">
+<td align="left">GSL</td>
+<td align="left"><code>climdex.gsl()</code></td>
+<td align="left"><code>ck_growing_season()</code></td>
+</tr>
+<tr class="odd">
+<td align="left">RX1day</td>
+<td align="left"><code>climdex.rx1day()</code></td>
+<td align="left"><code>ck_max_1day_precip()</code></td>
+</tr>
+<tr class="even">
+<td align="left">RX5day</td>
+<td align="left"><code>climdex.rx5day()</code></td>
+<td align="left"><code>ck_max_5day_precip()</code></td>
+</tr>
+<tr class="odd">
+<td align="left">SDII</td>
+<td align="left"><code>climdex.sdii()</code></td>
+<td align="left"><code>ck_precip_intensity()</code></td>
+</tr>
+<tr class="even">
+<td align="left">R10mm</td>
+<td align="left"><code>climdex.r10mm()</code></td>
+<td align="left"><code>ck_heavy_precip()</code> (default
+<code>threshold = 10</code>)</td>
+</tr>
+<tr class="odd">
+<td align="left">R20mm</td>
+<td align="left"><code>climdex.r20mm()</code></td>
+<td align="left"><code>ck_very_heavy_precip()</code> (default
+<code>threshold = 20</code>)</td>
+</tr>
+<tr class="even">
+<td align="left">Rnnmm</td>
+<td align="left"><code>climdex.rnnmm(threshold = nn)</code></td>
+<td align="left"><code>ck_heavy_precip(threshold = nn)</code></td>
+</tr>
+<tr class="odd">
+<td align="left">CDD</td>
+<td align="left"><code>climdex.cdd()</code></td>
+<td align="left"><code>ck_dry_days()</code></td>
+</tr>
+<tr class="even">
+<td align="left">CWD</td>
+<td align="left"><code>climdex.cwd()</code></td>
+<td align="left"><code>ck_wet_days()</code></td>
+</tr>
+<tr class="odd">
+<td align="left">R95p</td>
+<td align="left"><code>climdex.r95p()</code> /
+<code>climdex.r95ptot()</code></td>
+<td align="left"><code>ck_r95p()</code></td>
+</tr>
+<tr class="even">
+<td align="left">R99p</td>
+<td align="left"><code>climdex.r99p()</code> /
+<code>climdex.r99ptot()</code></td>
+<td align="left"><code>ck_r99p()</code></td>
+</tr>
+<tr class="odd">
+<td align="left">PRCPTOT</td>
+<td align="left"><code>climdex.prcptot()</code></td>
+<td align="left"><code>ck_total_precip()</code></td>
+</tr>
+</tbody>
+</table>
+<p>Beyond ETCCDI 27, <code>climatekit</code> also exposes the ET-SCI
+heatwave family (<code>ck_hwn()</code>, <code>ck_hwf()</code>,
+<code>ck_hwd()</code>, <code>ck_hwm()</code>, <code>ck_hwa()</code>) and
+the cold-wave duals (<code>ck_cwn()</code> etc.), agroclimatic indices
+(Huglin, Winkler, Branas), drought indices (SPI, SPEI), and comfort
+indices (heat index, humidex, wind chill).</p>
+<p><code>ck_etccdi_27()</code> returns an audit table that maps every
+ETCCDI code to its <code>climatekit</code> function in one place.</p>
+</div>
+<div id="interface-shifts" class="section level2">
+<h2>Interface shifts</h2>
+<p><strong>Inputs.</strong> <code>climdex.pcic</code> builds a
+<code>climdexInput</code> object from your daily temperature and
+precipitation series and then runs index functions against that object.
+<code>climatekit</code> takes the daily numeric vectors and a
+<code>Date</code> vector directly. There is no preliminary input
+object.</p>
+<div class="sourceCode" id="cb1"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb1-1"><a href="#cb1-1" tabindex="-1"></a><span class="co"># climdex.pcic</span></span>
+<span id="cb1-2"><a href="#cb1-2" tabindex="-1"></a>ci <span class="ot">&lt;-</span> <span class="fu">climdexInput.raw</span>(</span>
+<span id="cb1-3"><a href="#cb1-3" tabindex="-1"></a>  tmax, tmin, precip, tmax.dates, tmin.dates, prec.dates,</span>
+<span id="cb1-4"><a href="#cb1-4" tabindex="-1"></a>  <span class="at">base.range =</span> <span class="fu">c</span>(<span class="dv">1961</span>, <span class="dv">1990</span>)</span>
+<span id="cb1-5"><a href="#cb1-5" tabindex="-1"></a>)</span>
+<span id="cb1-6"><a href="#cb1-6" tabindex="-1"></a>fd <span class="ot">&lt;-</span> <span class="fu">climdex.fd</span>(ci)</span>
+<span id="cb1-7"><a href="#cb1-7" tabindex="-1"></a></span>
+<span id="cb1-8"><a href="#cb1-8" tabindex="-1"></a><span class="co"># climatekit</span></span>
+<span id="cb1-9"><a href="#cb1-9" tabindex="-1"></a>fd <span class="ot">&lt;-</span> <span class="fu">ck_frost_days</span>(tmin, dates)</span></code></pre></div>
+<p><strong>Outputs.</strong> <code>climdex.pcic</code> returns a numeric
+vector indexed by year (or month). <code>climatekit</code> returns a
+tidy data frame with <code>period</code>, <code>value</code>,
+<code>index</code>, and <code>unit</code> columns:</p>
+<div class="sourceCode" id="cb2"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb2-1"><a href="#cb2-1" tabindex="-1"></a><span class="fu">ck_frost_days</span>(tmin, dates)</span>
+<span id="cb2-2"><a href="#cb2-2" tabindex="-1"></a><span class="co">#&gt; # period       value index        unit</span></span>
+<span id="cb2-3"><a href="#cb2-3" tabindex="-1"></a><span class="co">#&gt; # 2020-01-01      72 frost_days   days</span></span>
+<span id="cb2-4"><a href="#cb2-4" tabindex="-1"></a><span class="co">#&gt; # 2021-01-01      68 frost_days   days</span></span>
+<span id="cb2-5"><a href="#cb2-5" tabindex="-1"></a><span class="co">#&gt; # ...</span></span></code></pre></div>
+<p>The tidy shape composes directly with <code>rbind()</code>,
+<code>ggplot2</code>, and downstream tabulation. No reshaping
+needed.</p>
+<p><strong>Reference period.</strong> The percentile-based indices
+(<code>ck_tx10p()</code>, <code>ck_tn10p()</code>,
+<code>ck_tx90p()</code>, <code>ck_tn90p()</code>,
+<code>ck_r95p()</code>, <code>ck_r99p()</code>, <code>ck_wsdi()</code>,
+<code>ck_csdi()</code>, <code>ck_hwn()</code> and family) use
+<code>ref_start = 1961L</code>, <code>ref_end = 1990L</code> by default.
+Pass other values to override:</p>
+<div class="sourceCode" id="cb3"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb3-1"><a href="#cb3-1" tabindex="-1"></a><span class="fu">ck_tx90p</span>(tmax, dates, <span class="at">ref_start =</span> <span class="dv">1981</span><span class="dt">L</span>, <span class="at">ref_end =</span> <span class="dv">2010</span><span class="dt">L</span>)</span></code></pre></div>
+<p><strong>In-base bootstrap.</strong> <code>climdex.pcic</code>
+implements the Zhang et al. (2005) in-base bootstrap to remove the
+self-inclusion bias for years inside the reference period.
+<code>climatekit</code> does <strong>not</strong> implement the
+bootstrap in v0.2.0. Years inside the reference period therefore show a
+small bias (this is documented in each function’s roxygen). For
+climate-change attribution work, restrict interpretation to years
+outside the reference window, or apply the bootstrap externally. Future
+versions may add it.</p>
+<p><strong>Calendar-day window.</strong> Both packages use a 5-day
+window centred on each day of year for percentile estimation, pooled
+across the reference period.</p>
+<p><strong>Spell-counting conventions.</strong> Both packages use 6 days
+minimum for WSDI / CSDI. <code>climatekit</code>’s ET-SCI heatwave
+family uses 3 days minimum (<code>min_spell = 3L</code>), matching
+ET-SCI / <code>climpact</code>.</p>
+</div>
+<div id="sanity-check-workflow" class="section level2">
+<h2>Sanity-check workflow</h2>
+<p>When migrating a real station record, sanity-check the new outputs
+against your previous <code>climdex.pcic</code> runs at the annual
+scale:</p>
+<div class="sourceCode" id="cb4"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb4-1"><a href="#cb4-1" tabindex="-1"></a><span class="co"># Old climdex.pcic outputs</span></span>
+<span id="cb4-2"><a href="#cb4-2" tabindex="-1"></a>old_fd <span class="ot">&lt;-</span> <span class="fu">climdex.fd</span>(ci)</span>
+<span id="cb4-3"><a href="#cb4-3" tabindex="-1"></a>old_txx <span class="ot">&lt;-</span> <span class="fu">climdex.txx</span>(ci)</span>
+<span id="cb4-4"><a href="#cb4-4" tabindex="-1"></a></span>
+<span id="cb4-5"><a href="#cb4-5" tabindex="-1"></a><span class="co"># New climatekit outputs</span></span>
+<span id="cb4-6"><a href="#cb4-6" tabindex="-1"></a>new_fd  <span class="ot">&lt;-</span> <span class="fu">ck_frost_days</span>(tmin, dates)</span>
+<span id="cb4-7"><a href="#cb4-7" tabindex="-1"></a>new_txx <span class="ot">&lt;-</span> <span class="fu">ck_txx</span>(tmax, dates)</span>
+<span id="cb4-8"><a href="#cb4-8" tabindex="-1"></a></span>
+<span id="cb4-9"><a href="#cb4-9" tabindex="-1"></a><span class="co"># Compare; expect agreement up to NA-handling and base-period self-inclusion</span></span>
+<span id="cb4-10"><a href="#cb4-10" tabindex="-1"></a><span class="fu">all.equal</span>(old_fd, new_fd<span class="sc">$</span>value)</span>
+<span id="cb4-11"><a href="#cb4-11" tabindex="-1"></a><span class="fu">all.equal</span>(old_txx, new_txx<span class="sc">$</span>value)</span></code></pre></div>
+<p>Most ETCCDI indices are NA-handling-tolerant by construction.
+Differences typically come from:</p>
+<ol style="list-style-type: decimal">
+<li><strong>Default missing-day handling.</strong>
+<code>climdex.pcic</code> has more elaborate rules (e.g. min number of
+valid days per month) that <code>climatekit</code> does not enforce in
+v0.2.0.</li>
+<li><strong>In-base bootstrap.</strong> As noted above, percentile
+indices for years 1961-1990 will differ slightly.</li>
+<li><strong>Calendar leap-day handling.</strong> Both packages handle
+DOY 60 (29 February) without special-casing in v0.2.0.</li>
+</ol>
+<p>For all other ETCCDI 27 indices, <code>climatekit</code> and
+<code>climdex.pcic</code> should agree to within numerical noise on the
+same input.</p>
+</div>
+<div id="see-also" class="section level2">
+<h2>See also</h2>
+<ul>
+<li><a href="../reference/ck_etccdi_27.html"><code>ck_etccdi_27()</code></a>:
+canonical ETCCDI 27 audit table.</li>
+<li><a href="../reference/ck_catalogue.html"><code>ck_catalogue()</code></a>
+and <a href="../reference/ck_browse.html"><code>ck_browse()</code></a>:
+full implementation catalogue and filter.</li>
+<li>Alexander, L. V. et al. (2006). Global observed changes in daily
+climate extremes of temperature and precipitation. <em>Journal of
+Geophysical Research: Atmospheres</em>, 111(D5). .</li>
+<li>Zhang, X. et al. (2011). Indices for monitoring changes in extremes
+based on daily temperature and precipitation data. <em>WIREs Climate
+Change</em>, 2(6), 851-870. .</li>
+</ul>
+</div>
+
+
+
+<!-- code folding -->
+
+
+<!-- dynamically load mathjax for compatibility with self-contained -->
+<script>
+  (function () {
+    var script = document.createElement("script");
+    script.type = "text/javascript";
+    script.src  = "https://mathjax.rstudio.com/latest/MathJax.js?config=TeX-AMS-MML_HTMLorMML";
+    document.getElementsByTagName("head")[0].appendChild(script);
+  })();
+</script>
+
+</body>
+</html>
