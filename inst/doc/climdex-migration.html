@@ -507,6 +507,18 @@ canonical ETCCDI codes where possible.</p>
 </tr>
 </tbody>
 </table>
+<p>Two rows above are acronym traps. <code>ck_cwd()</code> is
+<strong>not</strong> the CWD in that table: it is the ET-SCI cold-wave
+duration index, and ETCCDI consecutive wet days is
+<code>ck_wet_days()</code>. Likewise
+<code>ck_cooling_degree_days()</code> is not ETCCDI CDD; consecutive dry
+days is <code>ck_dry_days()</code>. <code>ck_compute()</code> resolves
+<code>&quot;cwd&quot;</code> to cold-wave duration and <code>&quot;cdd&quot;</code> to
+consecutive dry days, following the meaning each <code>ck_*</code>
+function already carried, and also accepts
+<code>&quot;consecutive_wet_days&quot;</code>, <code>&quot;consecutive_dry_days&quot;</code>
+and <code>&quot;cold_wave_duration&quot;</code> when you would rather be
+explicit.</p>
 <p>Beyond ETCCDI 27, <code>climatekit</code> also exposes the ET-SCI
 heatwave family (<code>ck_hwn()</code>, <code>ck_hwf()</code>,
 <code>ck_hwd()</code>, <code>ck_hwm()</code>, <code>ck_hwa()</code>) and
@@ -593,8 +605,13 @@ Differences typically come from:</p>
 <code>climdex.pcic</code> has more elaborate rules (e.g. min number of
 valid days per month) that <code>climatekit</code> does not enforce in
 v0.2.0.</li>
-<li><strong>In-base bootstrap.</strong> As noted above, percentile
-indices for years 1961-1990 will differ slightly.</li>
+<li><strong>In-base bootstrap.</strong> Percentile indices differ inside
+the base period unless you ask for the correction. Pass
+<code>bootstrap = TRUE</code> to <code>ck_tx10p()</code>,
+<code>ck_tn10p()</code>, <code>ck_tx90p()</code> or
+<code>ck_tn90p()</code> to apply the Zhang et al. (2005) leave-one-out
+resampling that <code>climdex.pcic</code> uses by default. It is off by
+default here because it is expensive.</li>
 <li><strong>Calendar leap-day handling.</strong> Both packages handle
 DOY 60 (29 February) without special-casing in v0.2.0.</li>
 </ol>

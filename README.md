@@ -2,33 +2,25 @@
 
 [![CRAN status](https://www.r-pkg.org/badges/version/climatekit)](https://CRAN.R-project.org/package=climatekit) [![CRAN downloads](https://cranlogs.r-pkg.org/badges/climatekit)](https://CRAN.R-project.org/package=climatekit) [![Total Downloads](https://cranlogs.r-pkg.org/badges/grand-total/climatekit)](https://CRAN.R-project.org/package=climatekit) [![Lifecycle: stable](https://img.shields.io/badge/lifecycle-stable-brightgreen.svg)](https://lifecycle.r-lib.org/articles/stages.html#stable) [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](https://opensource.org/licenses/MIT)
 
+A technical working paper for this package can be found [here](https://charlescoverdale.github.io/files/coverdale_climatekit_2026.pdf).
+
 An R package for computing climate indices from daily weather observations. Takes vectors of temperature, precipitation, humidity, and wind data and returns tidy data frames: no file wrangling, no class coercion, no API calls.
 
 ## What are climate indices?
 
-Climate indices are standardised summary statistics that reduce daily weather observations into meaningful measures of climate conditions. A single year of weather data for one station is 365 rows of temperature, precipitation, wind, and humidity readings. Climate indices compress that into interpretable numbers: how many frost days occurred, how long the growing season lasted, whether the region is in drought.
-
-These indices matter because they are how climate science connects with the real economy. Energy companies use heating and cooling degree days to forecast demand. Agricultural ministries track growing degree days and frost dates. Water authorities monitor SPI and SPEI drought indices. Urban planners measure heat index exceedances. Insurance actuaries count extreme precipitation events. Viticulturists use Huglin and Winkler indices to assess grape-growing potential. Fire services monitor fire weather indices.
-
-The definitions come from international standards bodies - the WMO Expert Team on Climate Change Detection and Indices (ETCCDI) defines 27 core indices, the Expert Team on Sector-specific Climate Indices (ET-SCI) extends these into health, agriculture, and energy domains, and individual research communities have added domain-specific measures like SPEI for drought and Huglin for viticulture.
+Standardised summary statistics that compress daily weather observations into measures like frost-day counts, growing-season length, drought severity, and heat-index exceedances. The definitions come from international bodies (WMO ETCCDI 27, ET-SCI extensions) and from individual research communities (SPI / SPEI for drought, Huglin / Winkler for viticulture).
 
 ## Getting started: where to get the data
 
-`climatekit` computes indices from weather data that you provide. It doesn't download anything itself: you bring the data, it does the maths.
-
-**If you already have data** (a CSV, a database export, an Excel file), all you need is a numeric vector of observations and a date vector:
+You bring the data, `climatekit` does the maths. If you already have a CSV:
 
 ```r
 library(climatekit)
-
-# Read your own data
 weather <- read.csv("my_weather_station.csv")
-
-# Compute frost days
 ck_frost_days(weather$tmin, weather$date)
 ```
 
-**If you don't have data yet**, the easiest way to get started is with [`readnoaa`](https://github.com/charlescoverdale/readnoaa), which downloads free daily weather observations from NOAA's global archive of 100,000+ stations. No API key needed:
+If you don't have data yet, pair with [`readnoaa`](https://github.com/charlescoverdale/readnoaa) for free NOAA daily observations from 100,000+ stations. No API key:
 
 ```r
 install.packages("readnoaa")  # or devtools::install_github("charlescoverdale/readnoaa")
@@ -50,8 +42,6 @@ ck_spi(weather$prcp, weather$date, scale = 3)
 ck_heating_degree_days((weather$tmax + weather$tmin) / 2, weather$date)
 ```
 
-As long as you have a numeric vector and a date vector, `climatekit` will work with it.
-
 ### Common data sources
 
 | Region | Source | Coverage | Access |
@@ -67,38 +57,24 @@ As long as you have a numeric vector and a date vector, `climatekit` will work w
 
 ## Why does this package exist?
 
-R has the methods, but they are scattered across half a dozen packages with incompatible interfaces:
+R has the methods scattered across packages with incompatible interfaces:
 
 | Package | Coverage | Limitation |
 |---|---|---|
-| `ClimInd` | 138 indices (SPI, SPEI, heat/cold waves) | Returns raw vectors with no metadata, no dates, no units |
-| `climdex.pcic` | 27 ETCCDI core indices | Requires a custom `climdexInput` S4 object; locked to ETCCDI standard |
-| `SPEI` | SPI + SPEI drought indices | Single-purpose; only does drought |
-| `heatwaveR` | Marine + atmospheric heatwaves | Single-purpose; only does heatwaves |
+| `ClimInd` | Multi-family climate indices | Returns raw vectors with no metadata, dates, or units |
+| `climdex.pcic` (archived from CRAN, 2023) | 27 ETCCDI core indices | Requires a custom `climdexInput` S4 object |
+| `SPEI` | SPI + SPEI drought indices | Single-purpose |
+| `heatwaveR` | Marine + atmospheric heatwaves | Single-purpose |
 | `weathermetrics` | Unit conversions + heat index | No climate indices |
 
-If you want frost days, degree days, SPI, and the Huglin index in the same analysis, you currently need four packages with four different input formats and four different output structures. One wants an S4 object, another wants a matrix, a third wants separate vectors, and none of them return a data frame with dates attached.
-
-`climatekit` replaces all of that with a single interface: vectors in, data frames out. Every function takes the same kind of input (numeric vector + date vector), every function returns the same kind of output (a data frame with `period`, `value`, `index`, and `unit` columns), and the 50+ indices span temperature, precipitation, drought, agroclimatic, and comfort categories.
+`climatekit` replaces these with a single interface: vectors in, tidy data frames out, 50+ indices spanning temperature, precipitation, drought, agroclimatic, and comfort categories.
 
 ```r
-# Without climatekit: four packages, four input formats, four output structures
-library(climdex.pcic)
-ci <- climdexInput.raw(tmax = ..., tmin = ..., prec = ..., ...)  # S4 object
-fd <- climdex.fd(ci)  # returns named numeric vector, no dates
-
-library(SPEI)
-spi_result <- spi(ts(monthly_precip, frequency = 12), 3)  # returns S4, needs ts()
-
-library(ClimInd)
-gdd <- gdd(tavg_vector, 10)  # returns raw numeric, no metadata
-
-# With climatekit: one package, one interface
 library(climatekit)
-ck_frost_days(tmin, dates)                     # → data.frame
-ck_spi(precip, dates, scale = 3)               # → data.frame
-ck_growing_degree_days(tavg, dates, base = 10)  # → data.frame
-ck_huglin(tmin, tmax, dates, lat = 45)          # → data.frame
+ck_frost_days(tmin, dates)                      # data.frame
+ck_spi(precip, dates, scale = 3)                # data.frame
+ck_growing_degree_days(tavg, dates, base = 10)  # data.frame
+ck_huglin(tmin, tmax, dates, lat = 45)          # data.frame
 ```
 
 ---
@@ -204,11 +180,10 @@ Period of >= 3 consecutive days with TX above the calendar-day 90th percentile, 
 | `ck_catalogue()` | Full implementation catalogue |
 | `ck_browse(sector, standard, search)` | Filter the catalogue |
 | `ck_compute(data, index, ...)` | Dispatch any index by name |
-| `ck_available()`, `ck_metadata()` | Lightweight registry queries |
+| `ck_available()`, `ck_metadata()` | Lightweight index lookups (all 54 indices) |
 | `ck_convert_temp()` | Celsius / Fahrenheit / Kelvin |
 | `ck_apply_grid(x, fun, dates, ...)` | Apply any function over a `terra::SpatRaster` |
 | `ck_from_netcdf(path, var)` | Thin reader for netCDF input |
-| `clear_cache()` | Clear the user-data cache |
 
 ---
 
@@ -243,9 +218,7 @@ ck_frost_days(tmin, dates, period = "monthly")
 ### How much heating energy does a building need?
 
 ```r
-# Heating degree days tell energy companies how much heating demand to expect.
-# Each degree below the base temperature (default 18C) for each day adds to the total.
-
+# Heating degree days: cumulative warmth deficit below the base (default 18C).
 tavg <- sin(seq(0, 2 * pi, length.out = 365)) * 12 + 10
 ck_heating_degree_days(tavg, dates, period = "monthly")
 #>       period  value                index        unit
@@ -263,11 +236,8 @@ ck_cooling_degree_days(tavg, dates, base = 22)
 ### Is a region in drought?
 
 ```r
-# The Standardized Precipitation Index (SPI) fits a gamma distribution to
-# monthly precipitation totals over a rolling window, then transforms to
-# standard normal deviates. Values below -1 indicate moderate drought,
-# below -1.5 severe drought, below -2 extreme drought.
-
+# SPI standardises rolling-window precipitation totals to N(0, 1).
+# Values below -1 = moderate, -1.5 = severe, -2 = extreme drought.
 dates_long <- seq(as.Date("2015-01-01"), as.Date("2024-12-31"), by = "day")
 set.seed(42)
 precip <- rgamma(length(dates_long), shape = 2, rate = 0.5)
@@ -314,8 +284,6 @@ ck_winkler(tavg_gs, dates_gs)
 ### When did frost season start and end?
 
 ```r
-# First and last frost dates matter for agriculture, construction, and transport.
-
 dates_year <- as.Date("2024-01-01") + 0:364
 set.seed(42)
 tmin_year <- -10 + seq_along(dates_year) * 0.08 + rnorm(365, sd = 4)
@@ -332,9 +300,7 @@ ck_first_frost(tmin_year, dates_year)
 ### How dangerous is a heatwave?
 
 ```r
-# The heat index combines temperature and humidity to estimate
-# how hot it actually feels. Values above 40C are dangerous.
-
+# Heat index = apparent temperature from T + RH. Above ~40C is dangerous.
 ck_heat_index(tavg = c(30, 33, 36, 39), humidity = c(60, 65, 70, 75))
 #>      value      index unit
 #>   32.94844 heat_index   °C
@@ -354,39 +320,26 @@ ck_fire_danger(tavg = 35, humidity = 15, wind_speed = 30, precip = 0)
 ### Removing the in-base bias with the Zhang (2005) bootstrap
 
 ```r
-# The percentile-day indices (TX10p, TN10p, TX90p, TN90p) compute
-# thresholds from a reference period (default 1961-1990). For analysis
-# years inside the reference period, the year being assessed contributes
-# to its own threshold and biases the result toward 10% / 90%. Set
-# bootstrap = TRUE to apply Zhang et al. (2005) leave-one-out resampling
-# (the canonical climdex.pcic / climpact behaviour). Costs roughly
-# N^2 percentile fits for an N-year reference; opt in for attribution
-# work spanning the base.
-
+# Inside the reference period, each year biases its own threshold.
+# bootstrap = TRUE applies Zhang (2005) leave-one-out resampling.
 ck_tx10p(tmax, dates, ref_start = 1961L, ref_end = 1990L, bootstrap = TRUE)
 ```
 
 ### Operational heatwave intensity (Excess Heat Factor)
 
 ```r
-# EHF combines a 3-day mean temperature anomaly above the 95th
-# percentile with an acclimatisation term. Positive EHF days are
-# heatwave conditions; larger values indicate more severe events.
-
-ck_ehf(tmax, tmin, dates, ref_start = 1961L, ref_end = 1990L,
-       stat = "max")           # peak EHF in year
-ck_ehf(tmax, tmin, dates, stat = "n_positive")    # count heatwave-condition days
+# EHF: 3-day mean anomaly above the 95th percentile + acclimatisation.
+# Australian BoM operational metric; positive EHF = heatwave conditions.
+ck_ehf(tmax, tmin, dates, ref_start = 1961L, ref_end = 1990L, stat = "max")
+ck_ehf(tmax, tmin, dates, stat = "n_positive")    # heatwave-condition day count
 ck_ehf(tmax, tmin, dates, stat = "sum_positive")  # severity-weighted total
 ```
 
 ### FAO-56 Penman-Monteith reference evapotranspiration
 
 ```r
-# ck_pet() is the Hargreaves estimator (Tmin / Tmax / lat only).
-# ck_pet_pm() is the international FAO-56 Penman-Monteith standard,
-# with optional humidity, wind, solar-radiation, and elevation inputs.
-# Sensible FAO-56 fallbacks are used where data are missing.
-
+# ck_pet() is Hargreaves (Tmin / Tmax / lat). ck_pet_pm() is FAO-56
+# Penman-Monteith with optional humidity, wind, Rs, and elevation.
 ck_pet_pm(tmin, tmax, lat = 45, dates = dates,
           elev = 200, wind = 2.5,
           rh_min = rh_min, rh_max = rh_max)
@@ -395,10 +348,7 @@ ck_pet_pm(tmin, tmax, lat = 45, dates = dates,
 ### Computing indices programmatically
 
 ```r
-# If you are computing many indices over the same dataset, use ck_compute()
-# with the index name as a string. This is useful in loops, Shiny apps,
-# or any workflow where the index is selected at runtime.
-
+# ck_compute() dispatches on a string index name. Useful in loops or apps.
 weather <- data.frame(
   dates = as.Date("2024-01-01") + 0:364,
   tmin = sin(seq(0, 2 * pi, length.out = 365)) * 15 + 2,
@@ -435,7 +385,7 @@ ck_available()
 
 ## Migrating from `climdex.pcic`
 
-`climdex.pcic` (Pacific Climate Impacts Consortium) was for many years the standard R implementation of the canonical ETCCDI 27. It was archived from CRAN in 2023. `climatekit` covers the same set with a simpler interface:
+`climdex.pcic` was the standard R implementation of the canonical ETCCDI 27 until it was archived from CRAN in 2023. `climatekit` covers the same set with a simpler interface:
 
 ```r
 # climdex.pcic
@@ -454,8 +404,10 @@ See `vignette("climdex-migration", package = "climatekit")` for the full functio
 citation("climatekit")
 ```
 
-If you use the package in academic work, please also cite Alexander et al. (2006) and Zhang et al. (2011) (the canonical ETCCDI references), and Zhang et al. (2005) if you use the in-base bootstrap. `inst/CITATION` and the root-level `CITATION.cff` provide the bibentries.
+For academic use, also cite Alexander et al. (2006) and Zhang et al. (2011) (canonical ETCCDI), and Zhang et al. (2005) if you use the in-base bootstrap. `inst/CITATION` and `CITATION.cff` carry the bibentries.
 
 ## Issues
 
 Please report bugs or requests at <https://github.com/charlescoverdale/climatekit/issues>.
+
+r, r-package, climate-indices, etccdi, climate-extremes, temperature-extremes, precipitation-extremes, heatwave, cold-wave, drought, spi, spei, evapotranspiration, penman-monteith, frost-days, growing-degree-days, climate-change, climatology
