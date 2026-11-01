@@ -1,7 +1,7 @@
 Package: climatekit
 Title: Unified Climate Indices for Temperature, Precipitation, and
         Drought
-Version: 0.2.2
+Version: 0.2.3
 Authors@R: 
     person("Charles", "Coverdale", , "charlesfcoverdale@gmail.com", role = c("aut", "cre"))
 Description: Compute the standard suite of climate indices from daily
@@ -26,7 +26,6 @@ Depends: R (>= 4.1.0)
 License: MIT + file LICENSE
 Language: en-GB
 Encoding: UTF-8
-RoxygenNote: 7.3.3
 Imports: cli (>= 3.6.0), stats
 Suggests: testthat (>= 3.0.0), terra, ncdf4, knitr, rmarkdown
 VignetteBuilder: knitr
@@ -34,9 +33,10 @@ Config/testthat/edition: 3
 URL: https://charlescoverdale.github.io/climatekit/,
         https://github.com/charlescoverdale/climatekit
 BugReports: https://github.com/charlescoverdale/climatekit/issues
+Config/roxygen2/version: 8.1.0
 NeedsCompilation: no
-Packaged: 2026-09-09 07:57:53 UTC; charlescoverdale
+Packaged: 2026-11-01 14:09:04 UTC; charlescoverdale
 Author: Charles Coverdale [aut, cre]
 Maintainer: Charles Coverdale <charlesfcoverdale@gmail.com>
 Repository: CRAN
-Date/Publication: 2026-09-09 08:30:11 UTC
+Date/Publication: 2026-11-01 16:20:27 UTC
