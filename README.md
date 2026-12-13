@@ -51,7 +51,7 @@ ck_heating_degree_days((weather$tmax + weather$tmin) / 2, weather$date)
 | UK | [Met Office MIDAS](https://catalogue.ceda.ac.uk/uuid/dbd451271eb04662beade68da43546e1) | ~1,000 UK stations, daily | Free via CEDA, requires registration |
 | Europe | [ECA&D](https://www.ecad.eu/) | 20,000+ stations across Europe | Free download |
 | US | [ACIS (RCC)](https://www.rcc-acis.org/) | All US cooperative & ASOS stations | Free, no key |
-| Australia | [Bureau of Meteorology](https://www.bom.gov.au/climate/data/) | All BoM stations, daily | Free download |
+| Australia | Bureau of Meteorology (bom.gov.au/climate/data) | All BoM stations, daily | Free download |
 
 ---
 
@@ -244,10 +244,11 @@ precip <- rgamma(length(dates_long), shape = 2, rate = 0.5)
 
 spi <- ck_spi(precip, dates_long, scale = 3)
 head(spi)
-#>       period      value index        unit
-#>   2015-03-01 -0.2891577   spi dimensionless
-#>   2015-04-01  0.4458927   spi dimensionless
-#>   ...
+#>      period      value index          unit
+#>  2015-03-01 -0.1462898   spi dimensionless
+#>  2015-04-01  0.5762994   spi dimensionless
+#>  2015-05-01  0.7139364   spi dimensionless
+#> ...
 
 # SPEI adds evapotranspiration to capture temperature-driven drought
 doy <- as.numeric(format(dates_long, "%j"))
@@ -255,8 +256,8 @@ tmin_long <- 6 + 6 * sin(2 * pi * (doy - 110) / 365) + rnorm(length(dates_long))
 tmax_long <- tmin_long + 9
 pet <- ck_pet(tmin_long, tmax_long, lat = 51.5, dates = dates_long)
 
-# The default log-logistic fit needs a positively skewed water balance and
-# drops (with a warning) calendar months where it is not; the GEV fits all.
+# The default is the log-logistic of Vicente-Serrano et al. (2010); the GEV
+# is an alternative for water balances with heavy tails.
 spei <- ck_spei(precip, pet$value, dates_long, scale = 3, distribution = "gev")
 head(spei, 3)
 #>      period      value index          unit
